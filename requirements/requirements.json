@@ -1,0 +1,16 @@
+{
+ "note": "Written after cross validation on the training regions and before any model was scored on the official test set. Only the size and event rate of the test set were known. Thresholds are illustrative and were set a little below the cross validated performance of the gradient boosting model; they do not come from any operator or programme. The forecast function is whichever model has the highest cross validated TSS, used with the warning threshold chosen in cross validation.",
+ "decision_band": [0.05, 0.30],
+ "requirements": [
+  {"id": "R1", "measure": "tss", "comparison": "at least", "threshold": 0.50,
+   "text": "When a forecast is issued for an active region that was not used to build the model, the forecast function shall achieve a true skill statistic of at least 0.50 at its fixed warning threshold."},
+  {"id": "R2", "measure": "recall", "comparison": "at least", "threshold": 0.75,
+   "text": "When a flare of M class or larger occurs in the 24 hour forecast window, the forecast function shall have issued a warning in at least 75% of cases."},
+  {"id": "R3", "measure": "false_alarm_rate", "comparison": "at most", "threshold": 0.30,
+   "text": "When no flare of M class or larger occurs in the 24 hour forecast window, the forecast function shall issue a warning in no more than 30% of cases."},
+  {"id": "R4", "measure": "bss_train_clim", "comparison": "at least", "threshold": 0.10,
+   "text": "The forecast function shall report a flare probability whose Brier skill score, measured against a constant forecast of the training event rate, is at least 0.10."},
+  {"id": "R5", "measure": "min_value_in_band", "comparison": "above", "threshold": 0.0,
+   "text": "Where the operator's ratio of protection cost to unprotected loss lies between 0.05 and 0.30, protecting whenever the forecast probability is at least that ratio shall cost less than both always protecting and never protecting."}
+ ]
+}

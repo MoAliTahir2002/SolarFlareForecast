@@ -1,0 +1,10 @@
+{
+ "working_model": "Gradient boosting",
+ "rule": "highest cross validated TSS on the training regions",
+ "boosting_settings": {
+  "max_depth": 2,
+  "max_iter": 150
+ },
+ "warning_threshold": 0.05911686390513292,
+ "training_event_rate": 0.061660268714011514
+}

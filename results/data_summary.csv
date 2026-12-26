@@ -1,0 +1,3 @@
+set,samples,active_regions,m_plus_samples,m_plus_share,regions_with_m_plus,quiet_label_share,c85_to_c99_in_m_plus,samples_with_4_steps,flagged_images
+Training,8336,1091,514,0.061660268714011514,123,0.4379798464491363,62,7746,4058
+Test,886,91,176,0.1986455981941309,25,0.2799097065462754,14,830,403

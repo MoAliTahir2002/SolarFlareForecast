@@ -1,0 +1,34 @@
+{
+ "runtime_s": 31,
+ "bootstrap_resamples": 1000,
+ "working_model": "Gradient boosting",
+ "training_event_rate": 0.061660268714011514,
+ "test_event_rate": 0.1986455981941309,
+ "have_cnn": true,
+ "accuracy_of_never_warning_on_test": 0.8013544018058691,
+ "requirements_sha256": "a814468275e4ca3605a9b084fdc3378ff48d0233d0a79e76cdc2bd2bf25d8132",
+ "misses": {
+  "missed_events": 18,
+  "missed_from_regions": 14,
+  "missed_by_region": {
+   "12017": 4,
+   "11778": 2,
+   "11496": 1,
+   "11762": 1,
+   "11884": 1
+  },
+  "events": 176,
+  "median_off_disc_missed": 0.0,
+  "median_off_disc_hit": 0.0
+ },
+ "false_alarms": {
+  "false_alarms": 250,
+  "correct_rejections": 460,
+  "false_alarms_followed_by_c_class": 0.884,
+  "false_alarms_followed_by_c5_or_more": 0.252,
+  "correct_rejections_followed_by_c_class": 0.2826086956521739,
+  "false_alarms_with_no_flare_label": 0.068
+ },
+ "example_cost_ratio": 0.1,
+ "features": 64
+}

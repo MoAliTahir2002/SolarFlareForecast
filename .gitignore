@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+data/cache/
+results_dryrun/
+figures_dryrun/
+data/case_thumbnails_dryrun.npz

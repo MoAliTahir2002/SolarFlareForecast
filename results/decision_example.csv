@@ -1,0 +1,6 @@
+policy,expense_in_units_of_loss,pounds_per_100_forecasts
+Never protect,0.1986455981941309,3972911.963882618
+Always protect,0.1,2000000.0
+Protect when forecast probability is at least 0.10,0.07020316027088036,1404063.2054176072
+Protect when the warning threshold (0.059) is passed,0.06636568848758466,1327313.7697516931
+Perfect forecast,0.019864559819413093,397291.19638826186

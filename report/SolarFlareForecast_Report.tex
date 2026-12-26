@@ -1,0 +1,324 @@
+\input{preamble}
+\begin{document}
+\reporttitle{Forecasting Solar Flares from Solar Dynamics Observatory Images: \\ \vspace{0.5cm} Skill, Uncertainty and Satellite Operating Decisions}{Technical Report \\ SDOBenchmark Dataset}
+
+\pagenumbering{roman}
+\begin{abstract}
+\noindent This report examines whether a flare of M class or larger can be forecast 24 hours ahead from images of an active region taken by NASA's Solar Dynamics Observatory, and whether the forecast is good enough for a satellite operator to act on. Physical proxies were extracted from magnetogram and ultraviolet image patches in the SDOBenchmark dataset. A logistic regression on five magnetic features, gradient boosting on 64 features and a small convolutional network were compared, with every data split made by active region.
+
+On the official test set of 886 samples from 91 regions, gradient boosting reached a true skill statistic of 0.55, with a 95\% interval of 0.44 to 0.64. It warned before 90\% of the flares and raised a warning in 35\% of quiet cases. The three models could not be separated statistically, and the five magnetic features came within 0.03 of the network. In an illustrative cost study, acting on the forecast cost \pounds1.4 million per 100 forecasts, against \pounds2.0 million for permanent protection.
+
+Four of five written requirements were met. The false alarm requirement was not. Most false alarms were followed by a smaller flare, which suggests that many are near misses of a fixed class boundary.
+\end{abstract}
+\newpage
+{\setstretch{1.0}\setlength{\parskip}{0.2em}\tableofcontents}
+\newpage
+
+\section*{Nomenclature}
+\addcontentsline{toc}{section}{Nomenclature}
+{\setstretch{1.0}\setlength{\parskip}{0.2em}\renewcommand{\arraystretch}{1.05}
+\subsection*{Symbols}
+\begin{tabular}{@{}p{2.8cm}l}
+$B$ & Magnetic field along the line of sight (gauss) \\
+$C$ & Cost of protecting the satellite (\pounds) \\
+$E$ & Expense per forecast (\pounds) \\
+$F_{peak}$ & Peak X ray flux in the forecast window (W/m$^2$) \\
+$L$ & Loss if a flare arrives while unprotected (\pounds) \\
+$N$ & Number of samples \\
+$o$ & Outcome, 1 for a flare and 0 otherwise \\
+$p$ & Forecast probability \\
+$V$ & Relative economic value
+\end{tabular}
+\subsection*{Contingency Table}
+\begin{tabular}{@{}p{2.8cm}l}
+FN & Missed flares \\
+FP & False alarms \\
+TN & Correct rejections \\
+TP & Hits
+\end{tabular}
+\subsection*{Abbreviations}
+\begin{tabular}{@{}p{2.8cm}l}
+AIA & Atmospheric Imaging Assembly \\
+BSS & Brier Skill Score \\
+CNN & Convolutional Neural Network \\
+EARS & Easy Approach to Requirements Syntax \\
+FAR & False Alarm Rate, share of quiet cases with a warning \\
+GOES & Geostationary Operational Environmental Satellite \\
+HMI & Helioseismic and Magnetic Imager \\
+SDO & Solar Dynamics Observatory \\
+TSS & True Skill Statistic
+\end{tabular}}
+\newpage
+\pagenumbering{arabic}
+
+\section{Introduction}
+\subsection{Background}
+Solar flares are sudden releases of magnetic energy from active regions on the Sun. Large flares can disturb radio communication, navigation signals and satellites. Flares are classed by their peak X ray flux, and an M class flare has a peak of at least $10^{-5}$ W/m$^2$.
+
+A satellite operator can put sensitive equipment into a safe mode before a flare arrives. This costs operating time, so protecting against every possible flare is expensive and never protecting is risky. A forecast is only useful if acting on it is cheaper than both.
+
+\subsection{Aims and Objectives}
+The aim of this project was to forecast flares of M class or larger in the next 24 hours and to test whether the forecast supports an operating decision. The objectives were to:
+\begin{enumerate}
+\item extract physically meaningful features from SDO images;
+\item compare simple models with a neural network using splits by active region;
+\item measure skill with measures suited to rare events, with uncertainty;
+\item estimate the economic value of acting on the forecast;
+\item verify the forecast against written, testable requirements.
+\end{enumerate}
+
+\subsection{Related Work}
+SDO \cite{sdo} has observed the Sun since 2010. Its AIA instrument \cite{aia} records the solar atmosphere in several wavelengths, and HMI \cite{hmi} measures the magnetic field at the surface. Schrijver \cite{schrijver} showed that major flares are associated with strong gradients along the polarity inversion line, the boundary between regions of opposite magnetic polarity. Bobra and Couvidat \cite{bobra} used magnetic field measurements from HMI to forecast M and X class flares with a machine learning classifier.
+
+Bloomfield et al.\ \cite{bloomfield} compared measures of forecast skill and recommended the TSS, because it does not depend on the ratio of flaring to quiet samples. That property is important here, as the training and test sets differ in this ratio.
+
+\section{Data}
+The SDOBenchmark dataset \cite{sdob} contains image patches centred on active regions. Each sample holds up to four time steps across 12 hours. Each time step has ten patches of 256 by 256 pixels: eight AIA channels, the HMI continuum and the HMI magnetogram. The label is the peak GOES X ray flux of the region in the following 24 hours.
+
+\begin{table}[H]
+\centering
+\caption{Training and test sets}
+\label{tab:data}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Set & Samples & Active regions & M class or larger & Share \\
+\midrule
+Training & 8,336 & 1,091 & 514 & 6.2\% \\
+Test & 886 & 91 & 176 & 19.9\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table \ref{tab:data} shows that flares are three times as common in the test set as in the training set. Test regions were drawn from groups defined by the largest flare of each region, so strongly flaring regions are over represented. Neither share is the true rate on the Sun.
+
+The patches are 8 bit compressed images. Magnetograms are clipped at $\pm250$ gauss and AIA channels are stored on a clipped logarithmic scale, so every feature in this report is a proxy and not a calibrated measurement. The dataset also divides the catalogued flux by 0.85. As a result, 62 training and 14 test samples catalogued at about C8.5 to C9.9 count as M class here.
+
+\section{Methodology}
+\subsection{Feature Extraction}
+Sixty four features were calculated for each sample. From the magnetogram these include the mean unsigned field, the strong field area ($|B| > 100$ gauss), the mean gradient, and the length of the polarity inversion line with the field close to it. The inversion line was found by growing the strong positive and strong negative areas by two pixels and taking their overlap. The mean and the brightest 1\% were taken from each AIA channel, and sunspot area from the continuum. Changes over the 12 hours were also included.
+
+\subsection{Validation}
+Samples from one active region look alike, so all splits were made by region. Model settings, calibration, warning thresholds and the choice of working model used five fold cross validation on the training regions only. The test set was scored after these choices were fixed.
+
+\subsection{Models}
+\begin{itemize}
+\item \textbf{Climatology:} always forecasts the training event rate and never warns.
+\item \textbf{Magnetic logistic regression} on five magnetogram features.
+\item \textbf{Gradient boosting} on all 64 features.
+\item \textbf{CNN:} about 61,000 parameters, on 64 by 64 pixel patches of the magnetogram, the continuum and two AIA channels (131 and 171). It was trained from scratch with class weighting, early stopping and three random seeds.
+\end{itemize}
+Each model's score was converted to a probability with a logistic fit on predictions for regions held out in cross validation.
+
+\subsection{Performance Measures}
+Accuracy is misleading for rare events. A forecast that never warns is 80\% accurate on the test set and has no skill. The main measure was therefore the TSS:
+\begin{equation}
+\text{TSS} = \frac{TP}{TP + FN} - \frac{FP}{FP + TN}
+\label{eq:tss}
+\end{equation}
+The first term is the recall and the second is the false alarm rate. The TSS is 0 for no skill and 1 for a perfect forecast. The quality of the probabilities was measured with the Brier score \cite{brier} and its skill score against climatology:
+\begin{equation}
+BS = \frac{1}{N}\sum_{i=1}^{N}\left(p_i - o_i\right)^2, \qquad BSS = 1 - \frac{BS}{BS_{clim}}
+\label{eq:brier}
+\end{equation}
+Intervals of 95\% were calculated from 1,000 bootstrap samples of whole active regions, because samples from the same region are not independent.
+
+\subsection{Economic Value}
+Protecting costs $C$ whether or not a flare follows. Not protecting costs $L$ if one does. With reliable probabilities the cheapest rule is to protect when:
+\begin{equation}
+p \geq \frac{C}{L}
+\label{eq:rule}
+\end{equation}
+The relative economic value \cite{richardson} compares the mean expense of acting on the forecast with the cheaper of always and never protecting:
+\begin{equation}
+V = \frac{\min\left(E_{always}, E_{never}\right) - E_{forecast}}{\min\left(E_{always}, E_{never}\right) - E_{perfect}}
+\label{eq:value}
+\end{equation}
+
+\section{Results}
+\subsection{Forecast Skill}
+Table \ref{tab:skill} gives the test results. Gradient boosting had the highest TSS in cross validation and was fixed as the working model before the test set was scored.
+
+\begin{table}[H]
+\centering
+\caption{Skill in cross validation (CV) and on the test set, with 95\% intervals in brackets}
+\label{tab:skill}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Model & CV TSS & Test TSS & Recall & FAR & Precision & BSS \\
+\midrule
+Climatology & 0.00 & 0.00 & 0.00 & 0.00 & n/a & 0.00 \\
+Magnetic logistic & 0.50 & 0.53 (0.40 to 0.64) & 0.85 & 0.32 & 0.40 & 0.34 \\
+Gradient boosting & 0.60 & 0.55 (0.44 to 0.64) & 0.90 & 0.35 & 0.39 & 0.36 \\
+CNN & 0.58 & 0.56 (0.44 to 0.66) & 0.84 & 0.28 & 0.43 & 0.36 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{01_skill.png}
+\caption{Skill, reliability of the probabilities and precision against recall}
+\label{fig:skill}
+\end{figure}
+
+The probabilities were too low on the test set, with a mean forecast of 0.14 against an observed rate of 0.20. This follows from calibrating on a training set with fewer flares. The BSS in Table \ref{tab:skill} also flatters the models, because the training climatology is wrong for this test set. Against the test rate, known only in hindsight, the BSS of the working model is 0.29.
+
+When the logarithm of the peak flux was predicted directly, the mean absolute error was 0.98 for gradient boosting and 0.96 for the CNN, against 1.45 for the best constant. This is still about a factor of ten in flux.
+
+\subsection{Drivers of the Forecast}
+Figure \ref{fig:imp} shows the loss of skill when features are shuffled. The two inversion line features mattered most, followed by the brightness of the hot AIA channels (94 and 131). Both agree with the physics, since energy is stored where opposite polarities are pressed together and a region that is already bright in hot plasma tends to keep flaring.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{03_importance.png}
+\caption{Permutation importance of feature groups and single features}
+\label{fig:imp}
+\end{figure}
+
+\subsection{Errors}
+The working model missed 18 of 176 flares and raised 250 false alarms. Figure \ref{fig:err} shows the largest errors. The worst misses looked unremarkable before the flare. The worst false alarms were large, complex regions that flared just below the M class boundary. Overall, 88\% of the false alarms were followed by a flare of at least $10^{-6}$ W/m$^2$, against 28\% of the correct rejections.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{04_worst_cases.png}
+\caption{Largest errors on the test set: three missed flares and three false alarms. Images courtesy of NASA/SDO and the AIA and HMI science teams}
+\label{fig:err}
+\end{figure}
+
+\subsection{Operating Decision}
+Figure \ref{fig:value} shows the economic value for a range of cost ratios. It peaked at 0.53 near $C/L = 0.2$. Table \ref{tab:cost} gives an example with illustrative figures.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{02_decision_value.png}
+\caption{Relative economic value on the test set}
+\label{fig:value}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Example expense per 100 forecasts with $C$ = \pounds20,000 and $L$ = \pounds200,000}
+\label{tab:cost}
+\small
+\begin{tabular}{lr}
+\toprule
+Policy & Expense (\pounds) \\
+\midrule
+Never protect & 3,970,000 \\
+Always protect & 2,000,000 \\
+Protect when $p \geq 0.10$ & 1,400,000 \\
+Perfect forecast & 400,000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Requirements Verification}
+Five requirements were written in EARS form \cite{ears} after cross validation and before any model was scored on the test set. The thresholds are illustrative and were set a little below the cross validated performance.
+
+\begin{table}[H]
+\centering
+\caption{Requirements for the forecast function}
+\label{tab:req}
+\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{14cm}@{}}
+\toprule
+ID & Requirement \\
+\midrule
+R1 & When a forecast is issued for an active region that was not used to build the model, the forecast function shall achieve a TSS of at least 0.50 at its fixed warning threshold. \\
+R2 & When a flare of M class or larger occurs in the 24 hour forecast window, the forecast function shall have issued a warning in at least 75\% of cases. \\
+R3 & When no flare of M class or larger occurs in the 24 hour forecast window, the forecast function shall issue a warning in no more than 30\% of cases. \\
+R4 & The forecast function shall report a flare probability whose BSS, measured against a constant forecast of the training event rate, is at least 0.10. \\
+R5 & Where the ratio $C/L$ lies between 0.05 and 0.30, protecting whenever the forecast probability is at least that ratio shall cost less than both always protecting and never protecting. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Verification results on the test set}
+\label{tab:ver}
+\small
+\begin{tabular}{llccc}
+\toprule
+ID & Measure & Measured & 95\% interval & Result \\
+\midrule
+R1 & TSS & 0.55 & 0.44 to 0.64 & Pass \\
+R2 & Recall & 0.90 & 0.82 to 0.95 & Pass \\
+R3 & False alarm rate & 0.35 & 0.26 to 0.44 & \textbf{Fail} \\
+R4 & BSS & 0.36 & 0.19 to 0.49 & Pass \\
+R5 & Lowest value in the band & 0.20 & $-0.09$ to 0.46 & Pass \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Only R2 and R4 pass with the whole interval clear of the threshold. R1 and R5 pass on the measured value alone.
+
+\section{Discussion}
+All three models have real skill, but their intervals overlap almost completely, so this test set cannot rank them. A logistic regression on five magnetic features came within 0.03 TSS of the CNN. For an operator this matters, since the simpler model is easier to explain and to check. It also supports the earlier finding that the inversion line carries much of the information about flaring \cite{schrijver}.
+
+The failure of R3 is partly a result of the task definition. A flare just below the M class boundary counts as a false alarm and one just above counts as a hit, although the two are physically similar. Forecasting the flux directly avoids this boundary, but the error of about a factor of ten shows that the size of a flare is much harder to predict than whether an active region is likely to flare.
+
+The forecast had value for cost ratios between about 0.03 and 0.7. For very cheap protection it was no better than protecting at all times, which is the expected result. These values depend on the event rate of the test set and would change with the solar cycle.
+
+The features describing change over 12 hours added almost nothing. With only four images per sample this may say more about the sampling than about the physics.
+
+\subsection{Limitations}
+\begin{itemize}
+\item The test set has 91 regions, of which 25 produced a flare, so the intervals are wide.
+\item The images are compressed and clipped, with no correction for foreshortening near the edge of the solar disc.
+\item The samples are not a random draw in time, so the results are not an operational forecast score.
+\item The CNN was small and trained from scratch. Larger or pretrained networks were not tested.
+\item The analysis was rerun after the test set was first scored, to add diagnostics and tidy figures. No model, threshold or requirement was changed.
+\end{itemize}
+
+\section{Conclusions}
+Flares of M class or larger were forecast 24 hours ahead with a TSS of 0.55 on unseen active regions. The working model warned before 90\% of flares, with a false alarm rate of 35\%. Five magnetic features performed about as well as a CNN, and the polarity inversion line was the strongest source of skill.
+
+Acting on the forecast was cheaper than permanent protection or none in the example studied. The false alarm requirement was not met, so the forecast is better suited to operators for whom protection is cheap compared with the loss than to those who find interruptions costly. Future work should use calibrated magnetic field data, test the forecast on a continuous period of time, and predict the probability of several flare sizes instead of a single boundary.
+
+\newpage
+{\setstretch{1.15}
+\begin{thebibliography}{99}
+\addcontentsline{toc}{section}{References}
+\bibitem{sdo} Pesnell, W. D., Thompson, B. J. and Chamberlin, P. C. (2012). The Solar Dynamics Observatory (SDO). \textit{Solar Physics}, 275, 3--15.
+\bibitem{aia} Lemen, J. R. et al. (2012). The Atmospheric Imaging Assembly (AIA) on the Solar Dynamics Observatory (SDO). \textit{Solar Physics}, 275, 17--40.
+\bibitem{hmi} Scherrer, P. H. et al. (2012). The Helioseismic and Magnetic Imager (HMI) investigation for the Solar Dynamics Observatory (SDO). \textit{Solar Physics}, 275, 207--227.
+\bibitem{schrijver} Schrijver, C. J. (2007). A characteristic magnetic field pattern associated with all major solar flares and its use in flare forecasting. \textit{The Astrophysical Journal}, 655, L117--L120.
+\bibitem{bobra} Bobra, M. G. and Couvidat, S. (2015). Solar flare prediction using SDO/HMI vector magnetic field data with a machine-learning algorithm. \textit{The Astrophysical Journal}, 798, 135.
+\bibitem{bloomfield} Bloomfield, D. S., Higgins, P. A., McAteer, R. T. J. and Gallagher, P. T. (2012). Toward reliable benchmarking of solar flare forecasting methods. \textit{The Astrophysical Journal Letters}, 747, L41.
+\bibitem{sdob} i4Ds, University of Applied Sciences and Arts Northwestern Switzerland (FHNW). SDOBenchmark dataset. Available at: \url{https://github.com/i4Ds/SDOBenchmark}.
+\bibitem{brier} Brier, G. W. (1950). Verification of forecasts expressed in terms of probability. \textit{Monthly Weather Review}, 78(1), 1--3.
+\bibitem{richardson} Richardson, D. S. (2000). Skill and relative economic value of the ECMWF ensemble prediction system. \textit{Quarterly Journal of the Royal Meteorological Society}, 126, 649--667.
+\bibitem{ears} Mavin, A., Wilkinson, P., Harwood, A. and Novak, M. (2009). Easy approach to requirements syntax (EARS). \textit{17th IEEE International Requirements Engineering Conference}, 317--322.
+\end{thebibliography}}
+
+\newpage
+\appendix
+\section{Additional Test Results}
+\begin{table}[H]
+\centering
+\caption{Further measures on the test set}
+\small
+\begin{tabular}{lccccc}
+\toprule
+Model & Threshold & Heidke score & Accuracy & Brier score & Average precision \\
+\midrule
+Climatology & none & 0.00 & 0.80 & 0.178 & n/a \\
+Magnetic logistic & 0.066 & 0.37 & 0.71 & 0.118 & 0.65 \\
+Gradient boosting & 0.059 & 0.36 & 0.70 & 0.113 & 0.67 \\
+CNN & 0.088 & 0.41 & 0.74 & 0.113 & 0.64 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Expense Calculation}
+The figures in Table \ref{tab:cost} come from the 886 test samples, of which 176 (19.9\%) were followed by a flare:
+\begin{align}
+E_{never} &= 100 \times \tfrac{176}{886} \times 200{,}000 \approx \pounds 3{,}970{,}000 \\
+E_{always} &= 100 \times 20{,}000 = \pounds 2{,}000{,}000 \\
+E_{perfect} &= 100 \times \tfrac{176}{886} \times 20{,}000 \approx \pounds 400{,}000
+\end{align}
+For the forecast, each sample costs \pounds20,000 if protection is used and \pounds200,000 if it is not used and a flare follows. The mean over all samples gives \pounds1,400,000 per 100 forecasts.
+\end{document}

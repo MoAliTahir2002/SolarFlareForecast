@@ -1,0 +1,5 @@
+model,cv_mae_log10
+Best constant (training median),1.5494890823014476
+Magnetic ridge,1.193593680975301
+Gradient boosting,0.9532016159760007
+Small CNN,0.9781992016998257

@@ -1,0 +1,139 @@
+{
+ "parameters": 61138,
+ "channels": [
+  "magnetogram",
+  "continuum",
+  "131",
+  "171"
+ ],
+ "input_size": 64,
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "runtime_s": 641,
+ "torch": "2.16.0+cu132",
+ "folds": [
+  {
+   "seed": 0,
+   "fold": 0,
+   "epochs": 6,
+   "best_epoch": 2,
+   "best_val_loss": 1.0693471431732178,
+   "elapsed_s": 23
+  },
+  {
+   "seed": 0,
+   "fold": 1,
+   "epochs": 5,
+   "best_epoch": 1,
+   "best_val_loss": 0.8753383755683899,
+   "elapsed_s": 47
+  },
+  {
+   "seed": 0,
+   "fold": 2,
+   "epochs": 6,
+   "best_epoch": 2,
+   "best_val_loss": 1.1874299049377441,
+   "elapsed_s": 74
+  },
+  {
+   "seed": 0,
+   "fold": 3,
+   "epochs": 8,
+   "best_epoch": 4,
+   "best_val_loss": 1.0739493370056152,
+   "elapsed_s": 111
+  },
+  {
+   "seed": 0,
+   "fold": 4,
+   "epochs": 11,
+   "best_epoch": 7,
+   "best_val_loss": 1.1785399913787842,
+   "elapsed_s": 160
+  },
+  {
+   "seed": 1,
+   "fold": 0,
+   "epochs": 6,
+   "best_epoch": 2,
+   "best_val_loss": 0.9269510507583618,
+   "elapsed_s": 185
+  },
+  {
+   "seed": 1,
+   "fold": 1,
+   "epochs": 6,
+   "best_epoch": 2,
+   "best_val_loss": 0.8325221538543701,
+   "elapsed_s": 216
+  },
+  {
+   "seed": 1,
+   "fold": 2,
+   "epochs": 12,
+   "best_epoch": 8,
+   "best_val_loss": 1.239425539970398,
+   "elapsed_s": 270
+  },
+  {
+   "seed": 1,
+   "fold": 3,
+   "epochs": 11,
+   "best_epoch": 7,
+   "best_val_loss": 0.9445783495903015,
+   "elapsed_s": 332
+  },
+  {
+   "seed": 1,
+   "fold": 4,
+   "epochs": 12,
+   "best_epoch": 8,
+   "best_val_loss": 0.9356157779693604,
+   "elapsed_s": 394
+  },
+  {
+   "seed": 2,
+   "fold": 0,
+   "epochs": 14,
+   "best_epoch": 10,
+   "best_val_loss": 0.8922880291938782,
+   "elapsed_s": 469
+  },
+  {
+   "seed": 2,
+   "fold": 1,
+   "epochs": 7,
+   "best_epoch": 3,
+   "best_val_loss": 1.1415574550628662,
+   "elapsed_s": 504
+  },
+  {
+   "seed": 2,
+   "fold": 2,
+   "epochs": 10,
+   "best_epoch": 6,
+   "best_val_loss": 1.327948808670044,
+   "elapsed_s": 545
+  },
+  {
+   "seed": 2,
+   "fold": 3,
+   "epochs": 10,
+   "best_epoch": 6,
+   "best_val_loss": 1.0981650352478027,
+   "elapsed_s": 594
+  },
+  {
+   "seed": 2,
+   "fold": 4,
+   "epochs": 9,
+   "best_epoch": 5,
+   "best_val_loss": 1.0142266750335693,
+   "elapsed_s": 640
+  }
+ ]
+}
